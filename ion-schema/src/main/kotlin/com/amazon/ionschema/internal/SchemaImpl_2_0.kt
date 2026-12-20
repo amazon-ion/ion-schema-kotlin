@@ -123,6 +123,7 @@ internal class SchemaImpl_2_0 internal constructor(
                     }
                 }
             }
+        TypeReference.validateNoCyclicInheritance(declaredTypes)
     }
 
     /**
