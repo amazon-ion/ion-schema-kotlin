@@ -47,6 +47,25 @@ class SchemaTest {
     }
 
     @Test
+    fun `cyclical is-a relationships should cause InvalidSchemaException`() {
+        val iss = IonSchemaSystemBuilder.standard().build()
+        val schemas = listOf(
+            """
+            type::{ name: a, type: b }
+            type::{ name: b, type: a }
+            """.trimIndent(),
+            """
+            ${'$'}ion_schema_2_0
+            type::{ name: a, type: b }
+            type::{ name: b, type: a }
+            """.trimIndent()
+        )
+        schemas.forEach { isl ->
+            assertThrows<InvalidSchemaException> { iss.newSchema(isl) }
+        }
+    }
+
+    @Test
     fun getType() {
         assertNotNull(iss.loadSchema("schema/Customer.isl").getType("Customer"))
     }

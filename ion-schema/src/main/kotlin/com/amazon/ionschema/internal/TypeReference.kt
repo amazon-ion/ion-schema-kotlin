@@ -39,6 +39,29 @@ internal class TypeReference private constructor() {
     companion object {
         val DEFAULT_ALLOWED_ANNOTATIONS = setOf("\$null_or")
 
+        fun validateNoCyclicInheritance(declaredTypes: Map<String, TypeImpl>) {
+            fun referencedTypeName(value: IonValue?): String? = when (value) {
+                is IonSymbol -> value.stringValue()
+                is IonStruct -> if (value.containsKey("id")) null else referencedTypeName(value["type"])
+                else -> null
+            }
+
+            for (startName in declaredTypes.keys) {
+                val path = mutableListOf<String>()
+                val seen = mutableSetOf<String>()
+                var currentName = startName
+                while (currentName in declaredTypes && BuiltInTypes[currentName] == null) {
+                    if (!seen.add(currentName)) {
+                        val cycle = path.subList(path.indexOf(currentName), path.size) + currentName
+                        throw InvalidSchemaException("Cyclic type inheritance detected: ${cycle.joinToString(" -> ")}")
+                    }
+                    path.add(currentName)
+                    val typeStruct = declaredTypes.getValue(currentName).isl as? IonStruct ?: break
+                    currentName = referencedTypeName(typeStruct["type"]) ?: break
+                }
+            }
+        }
+
         fun create(
             ion: IonValue,
             schema: SchemaInternal,

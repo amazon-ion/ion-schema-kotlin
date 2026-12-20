@@ -113,6 +113,7 @@ internal class SchemaImpl_1_0 private constructor(
 
         isl = dgIsl.markReadOnly()
         declaredTypes = types.values.filterIsInstance<TypeImpl>().associateBy { it.name }
+        TypeReference.validateNoCyclicInheritance(declaredTypes)
 
         if (declaredTypes.isEmpty()) {
             schemaSystem.emitWarning { "${WarningType.SCHEMA_HAS_NO_TYPES} -- '$schemaId'" }
